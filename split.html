@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="keys.js"></script>
 <style>
   :root{
     --bg:#f6f3ee; --card:#fffdf9; --ink:#2b2a28; --muted:#7a756d;
@@ -67,6 +68,11 @@
   details p,details ul{margin:0 0 12px;font-size:.95rem}
   details ul{padding-left:20px}
   .toplink{font-size:.92rem}
+  .keypanel summary{cursor:pointer;font-size:.95rem}
+  .keypanel .krow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .keypanel .krow .kmsg{margin-right:auto}
+  .keypanel select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .keypanel textarea{font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;resize:vertical}
   footer{margin-top:40px;color:var(--muted);font-size:.82rem;text-align:center}
 
   .tabs{display:flex;gap:6px;margin:0 0 18px}
@@ -113,11 +119,12 @@
   <div id="work" hidden>
     <div class="keyhead">
       <h2>Key</h2>
-      <button id="fillBand" title="Adds the band score order names for you to number">Add band order names</button>
+      <button id="fillBand" title="Adds every part name from your name key, for you to number">Add part names from key</button>
       <button id="fillBookmarks" hidden>Use the PDF's bookmarks</button>
       <button id="clearKey">Clear key</button>
     </div>
-    <p class="hint" style="margin:0 0 8px">One line per part: the pages, then the name. <code>1-4 Score</code> &nbsp;<code>5-6 Alto 1</code> &nbsp;<code>7 Alto 2</code>. If you only know where each part <b>starts</b>, type just the first page on every line (<code>1 Score</code>, <code>5 Alto 1</code>, <code>7 Alto 2</code>). Each part runs until the next one starts.</p>
+    <p class="hint" style="margin:0 0 8px">One line per part: the pages, then the name. Codes from your 🔑 name key work too, so <code>5-6 AS1</code> becomes <i>Alto 1</i>. <code>1-4 Score</code> &nbsp;<code>5-6 Alto 1</code> &nbsp;<code>7 Alto 2</code>. If you only know where each part <b>starts</b>, type just the first page on every line (<code>1 Score</code>, <code>5 Alto 1</code>, <code>7 Alto 2</code>). Each part runs until the next one starts.</p>
+    <div id="keyPanel"></div>
     <textarea id="key" spellcheck="false" placeholder="1-4 Score&#10;5-6 Alto 1&#10;7-8 Alto 2&#10;9-10 Tenor 1"></textarea>
     <div id="keyMsg"></div>
     <table id="plan" hidden><thead><tr><th>#</th><th>File name</th><th>Pages</th><th></th></tr></thead><tbody></tbody></table>
@@ -161,7 +168,8 @@
       <details><summary>Does it cost anything? Is my score uploaded?</summary><p>It's free, with no sign-up. The PDF is split right in your browser. Nothing is sent anywhere, and your original file isn't changed.</p></details>
       <details><summary>What if I don't know the page numbers?</summary><p>Look at the page pictures under the key. Tap the first page of a part, type its name, and it's added to the key for you. Do that for each part. Every part runs until the next one starts.</p></details>
       <details><summary>What does "Use the PDF's bookmarks" do?</summary><p>If the PDF has bookmarks (for example, one made with the Part Combiner), the site can write the key for you from them. Check it, change any names, and download.</p></details>
-      <details><summary>What does "Add band order names" do?</summary><p>It types the usual big band part names into the key (Score, Alto 1, Alto 2, Tenor 1, Tenor 2, Bari, Trumpets 1–4, Trombones 1–4, Guitar, Piano, Bass, Drums), with a blank in front of each. Fill in the start page or the page range for each one. Delete any lines you don't need. Lines with no pages are skipped.</p></details>
+      <details><summary>What's the difference between the page key and the 🔑 name key?</summary><p>The page key (the big box) says which pages go in each file. The name key turns short codes into full part names and is shared with the Combine tab. Type <code>5-6 AS1</code> or <code>5-6 Alto 1</code> and you get the same file: <i>Alto 1</i>. Keep a name key for each publisher or band that uses different codes, and pick it from the menu.</p></details>
+      <details><summary>What does "Add part names from key" do?</summary><p>It types every part name from your name key into the page key, in order, with a blank in front of each. Fill in the start page or the page range for each one. Delete any lines you don't need. Lines with no pages are skipped.</p></details>
       <details><summary>Can the same page go in two parts?</summary><p>Yes. For example, a shared cover page or notes page can go at the front of every part: <code>1, 5-6 Alto 1</code>. The site warns you about overlaps in case one was a typo, but it still makes the files.</p></details>
       <details><summary>Why is a page marked "not in any part"?</summary><p>No line in the key includes it. That's fine for covers or blank pages you don't want. If you need that page, add it to a line.</p></details>
       <details><summary>How do I get all the files on my iPhone?</summary><p>Tap <b>Save all to Files</b>, then choose <b>Save to Files</b> and a folder, like one in Dropbox or iCloud Drive. If you don't see that button, use <b>Download as one .zip</b>. The Files app opens a .zip when you tap it.</p></details>
@@ -181,7 +189,7 @@ const $ = id => document.getElementById(id);
 let src = null; // {name, bytes, pages, bookmarks:[{title,page}]}
 let plan = [];  // [{name, pages:[...], label}]
 
-const BAND = ['Score','Alto 1','Alto 2','Tenor 1','Tenor 2','Bari','Trumpet 1','Trumpet 2','Trumpet 3','Trumpet 4','Trombone 1','Trombone 2','Trombone 3','Bass Trombone','Guitar','Piano','Bass','Drums'];
+const BAND_UNUSED = ['Score','Alto 1','Alto 2','Tenor 1','Tenor 2','Bari','Trumpet 1','Trumpet 2','Trumpet 3','Trumpet 4','Trombone 1','Trombone 2','Trombone 3','Bass Trombone','Guitar','Piano','Bass','Drums'];
 
 function setStatus(msg, err){ const s=$('status'); s.textContent=msg; s.classList.toggle('err', !!err); }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -277,7 +285,7 @@ function parseKey(text){
     }
     const r = parseSpec(spec);
     if (!r){ errors.push(`Line ${i+1} ("${line}") — couldn't read the pages.`); return; }
-    rows.push({name: name.replace(/^[\s:\-–]+|[\s:\-–]+$/g,''), pages:r.pages, single:r.single, line:i+1});
+    rows.push({name: PCKeys.translate(name.replace(/^[\s:\-–]+|[\s:\-–]+$/g,'')), pages:r.pages, single:r.single, line:i+1});
   });
   // start-pages mode: every line is a single number
   let startMode = false;
@@ -432,12 +440,14 @@ $('plan').addEventListener('click', e=>{
 });
 
 $('key').addEventListener('input', update);
+PCKeys.mount($('keyPanel'));
+PCKeys.onChange(update);
 $('prefix').addEventListener('input', update);
 $('numbers').addEventListener('change', update);
 $('fillBookmarks').onclick = ()=>{ if (!$('key').value.trim() || confirm('Replace the key with the PDF\'s bookmarks?')) fillFromBookmarks(); };
 $('fillBand').onclick = ()=>{
   const cur = $('key').value.trim();
-  $('key').value = (cur ? cur + '\n' : '') + BAND.map(n=>'  ' + n).join('\n');
+  $('key').value = (cur ? cur + '\n' : '') + PCKeys.names().map(n=>'  ' + n).join('\n');
   $('key').focus(); $('key').setSelectionRange(cur ? cur.length+1 : 0, cur ? cur.length+1 : 0);
   update();
 };

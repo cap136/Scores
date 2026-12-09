@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Part Combiner – Merge PDFs in Order</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="keys.js"></script>
 <style>
   :root{
     --bg:#f6f3ee; --card:#fffdf9; --ink:#2b2a28; --muted:#7a756d;
@@ -68,6 +69,12 @@
   .tabs{display:flex;gap:6px;margin:0 0 18px}
   .tabs a{padding:7px 14px;border:1px solid var(--line);border-radius:20px;text-decoration:none;color:var(--ink);background:var(--card);font-size:.92rem}
   .tabs a.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .keypanel summary{cursor:pointer;font-size:.95rem}
+  .keypanel .krow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .keypanel .krow .kmsg{margin-right:auto}
+  .keypanel select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .keypanel textarea{font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;resize:vertical}
+  code{background:var(--accent-soft);padding:1px 5px;border-radius:5px;font-size:.88em}
   footer{margin-top:40px;color:var(--muted);font-size:.82rem;text-align:center}
 </style>
 </head>
@@ -90,16 +97,18 @@
 
   <div class="toolbar">
     <span class="count" id="count">No files yet</span>
-    <button id="sortBand" title="Score, saxes, trumpets, trombones, rhythm section">Band score order</button>
+    <button id="sortBand" title="Sorts by the order in your name key">Key order</button>
     <button id="sortAZ">A → Z</button>
     <button id="clear">Clear all</button>
   </div>
 
+  <div id="keyPanel"></div>
   <ol id="list"></ol>
   <div class="empty" id="empty">Your files will show up here. Drag them to change the order.</div>
 
   <div class="options">
     <label><input type="checkbox" id="duplex"> <span>Start every file on a new sheet for double-sided printing<br><span class="hint">Adds a blank page after any file that ends on an odd page.</span></span></label>
+    <label><input type="checkbox" id="useKeyNames" checked> <span>Use the name key's part names in bookmarks<br><span class="hint">So "AS1_Quasi.pdf" shows up as "01 Alto 1".</span></span></label>
     <label><input type="checkbox" id="bookmarks" checked> <span>Add a bookmark for each file<br><span class="hint">So you can jump to a part from the PDF sidebar.</span></span></label>
     <label style="display:block">File name for the combined PDF
       <input type="text" id="outname" placeholder="Combined.pdf">
@@ -117,19 +126,19 @@
       <p class="hint">Four steps. One song usually takes under a minute.</p>
       <ol class="steps">
         <li><h3>Add your parts</h3><p>Drop PDFs on the box, tap it to pick files, or tap <b>Choose from Dropbox</b> and tick every part you need.</p></li>
-        <li><h3>Check the order</h3><p>Parts are put in band score order for you. Drag a part, or use ▲ ▼, to move it. <b>✕</b> takes it out.</p></li>
+        <li><h3>Check the order</h3><p>Parts are put in order and named using your 🔑 name key. Drag a part, or use ▲ ▼, to move it. <b>✕</b> takes it out.</p></li>
         <li><h3>Pick your options</h3><p>Turn on double-sided printing if you need it, keep bookmarks on, and change the file name if you want.</p></li>
         <li><h3>Combine &amp; download</h3><p>Tap <b>Combine &amp; download</b>. You get one PDF with every part in order.</p></li>
       </ol>
     </section>
 
     <section>
-      <h2>Band score order</h2>
-      <p>The site reads each file name and looks for the instrument and its number, like <i>Alto 1</i> or <i>Trumpet 3</i>. When the score is first, it's numbered 00, and the parts start at 01.</p>
+      <h2>Band score order and the name key</h2>
+      <p>The site reads each file name and looks it up in your <b>🔑 Name key</b>, which lists the codes publishers use (like <i>AS1</i>, <i>Alt Sax 1</i> or <i>Tpt 3</i>) and the part name each one means. Files are put in the key's order and tagged with the part name. When the score is first, it's numbered 00, and the parts start at 01.</p>
       <ul class="order">
         <li>00 Score</li><li>Alto 1</li><li>Alto 2</li><li>Tenor 1</li><li>Tenor 2</li><li>Bari</li><li>Trumpet 1–4</li><li>Trombone 1–4</li><li>Guitar</li><li>Piano</li><li>Bass</li><li>Drums</li>
       </ul>
-      <p class="hint">Bass trombone goes last in the trombones. Other parts are placed where they usually go: flute, clarinet and oboe before the saxes, horn after bari, tuba and vocals before guitar, vibes after piano, and percussion after drums.</p>
+      <p class="hint">This is the standard key. Bass trombone goes last in the trombones. Other parts are placed where they usually go: flute, clarinet and oboe before the saxes, horn after bari, tuba and vocals before guitar, vibes after piano, and percussion after drums.</p>
     </section>
 
     <section>
@@ -142,7 +151,9 @@
       <details><summary>Do I still need to zip my Dropbox folder?</summary><p>No. That's what the Dropbox button is for. You can also add files from Dropbox without the button. On an iPhone or iPad, tap the box, choose <b>Browse</b>, then <b>Dropbox</b>, then <b>Select</b> to pick several at once. On a computer with the Dropbox app, open your Dropbox folder in the file picker and select them all (Ctrl+A or Cmd+A).</p></details>
       <details><summary>Why can't I drag files straight from the Dropbox website?</summary><p>Browsers don't pass real files along when you drag from a website, so nothing would arrive. Use the Dropbox button instead, or drag from the Dropbox folder on your computer.</p></details>
       <details><summary>I don't see the Dropbox button.</summary><p>Refresh the page. If it's still missing, your browser may be blocking Dropbox's picker, for example with a strict content blocker or a school filter. You can still add the files with the box above it.</p></details>
-      <details><summary>A part landed in the wrong spot or at the bottom.</summary><p>The site goes by file names, so a name without an instrument it knows (like <i>Part 7.pdf</i>) goes to the bottom. Drag it where it belongs, or rename the file and add it again. <b>Band score order</b> re-sorts everything. <b>A → Z</b> sorts by file name instead.</p></details>
+      <details><summary>A part landed in the wrong spot or at the bottom.</summary><p>Its file name has a code that isn't in your name key yet, so it goes to the bottom with no tag. Open <b>🔑 Name key</b> and add the code to the right line, like adding <code>Alt1</code> to <code>AS1, Alto 1 = Alto 1</code>. The list re-sorts by itself. You can also just drag it. <b>Key order</b> re-sorts everything, and <b>A → Z</b> sorts by file name instead.</p></details>
+      <details><summary>Different publishers use different codes. Can I keep a key for each?</summary><p>Yes. In <b>🔑 Name key</b>, tap <b>Copy this key</b> (or <b>＋ New key</b>), name it after the publisher or band, and change the codes. Pick a key from the menu before adding files, or switch keys afterward and the list re-sorts. Keys are saved in this browser, and the Split tab uses the same keys.</p></details>
+      <details><summary>How do I write a key?</summary><p>Write one line per part, in the order you want. Put the codes first, separated by commas, then <b>=</b>, then the name: <code>Tpt1, Trp1, Trumpet 1 = Trumpet 1</code>. Capital letters, spaces, dashes and underscores don't matter, so <i>TPT_1</i>, <i>tpt-1</i> and <i>Tpt 1</i> all match <code>Tpt1</code>. Lines that start with # are notes and are skipped.</p></details>
       <details><summary>What does "Start every file on a new sheet" do?</summary><p>It's for double-sided printing. If a part ends on an odd page, a blank page is added after it. That way, the next part starts on a new sheet of paper instead of on the back of the last one.</p></details>
       <details><summary>What are bookmarks?</summary><p>They're a list of every part in the PDF's sidebar or table of contents. Tap one to jump straight to that part.</p></details>
       <details><summary>What will the combined file be called?</summary><p>If you leave the name blank, the site uses the beginning that all your file names share, plus "All Parts" (like <i>Quasi Modal - All Parts.pdf</i>). If the names don't share a beginning, the file is called <i>Combined.pdf</i>. You can type any name you want.</p></details>
@@ -188,16 +199,8 @@ const ORDER = [
   {tag:'Perc',     re:/\b(perc(ussion)?|aux)\b/i, rank:65},
 ];
 function classify(name){
-  const n = name.replace(/\.pdf$/i,'').replace(/[_\-–]+/g,' ');
-  // bass trombone should sit with trombones, at the end
-  if (/\bbass\s*(trombone|trbn|tbn|trb)\b/i.test(n)) return {tag:'Bass Trbn', rank:50, sub:4.5};
-  for (const o of ORDER){
-    if (o.re.test(n)){
-      const m = n.match(/(\d+)(?!.*\d)/);
-      return {tag:o.tag, rank:o.rank, sub: m ? parseInt(m[1],10) : 0};
-    }
-  }
-  return {tag:'', rank:999, sub:0};
+  const m = PCKeys.match(name);
+  return m ? {tag:m.name, rank:m.order, sub:0} : {tag:'', rank:999, sub:0};
 }
 function sortBand(){
   items.sort((a,b)=> a.rank-b.rank || a.sub-b.sub || a.name.localeCompare(b.name, undefined, {numeric:true}));
@@ -224,14 +227,14 @@ async function addFiles(fileList){
     }
   }
   const allKnown = items.length && items.every(i => i.rank < 999);
-  if (allKnown) sortBand(); else render();
-  if (!$('status').classList.contains('err')) setStatus(allKnown ? 'Put in band score order. Drag to adjust.' : '');
+  if (items.some(i => i.rank < 999)) sortBand(); else render();
+  if (!$('status').classList.contains('err')) setStatus(allKnown ? 'Put in key order. Drag to adjust.' : (items.some(i=>i.rank<999) ? 'Some files didn\'t match your name key. They\'re at the bottom without a tag.' : ''));
 }
 
 /* ---------- Rendering & drag reorder ---------- */
 function render(){
   list.innerHTML = '';
-  const off = (items[0] && items[0].tag==='Score') ? 0 : 1;
+  const off = (items[0] && /score/i.test(items[0].tag)) ? 0 : 1;
   items.forEach((it, i)=>{
     it.label = String(i+off).padStart(2,'0');
     const li = document.createElement('li');
@@ -332,7 +335,7 @@ $('merge').onclick = async ()=>{
       const startIndex = out.getPageCount();
       const pages = await out.copyPages(src, src.getPageIndices());
       pages.forEach(p=>out.addPage(p));
-      marks.push({title: it.label + '  ' + it.name.replace(/\.pdf$/i,''), index: startIndex});
+      marks.push({title: it.label + '  ' + ($('useKeyNames').checked && it.tag ? it.tag : it.name.replace(/\.pdf$/i,'')), index: startIndex});
       if (duplex && pages.length % 2 === 1 && k < items.length-1){
         const {width,height} = pages[pages.length-1].getSize();
         out.addPage([width,height]);
@@ -413,6 +416,11 @@ $('dbx').onclick = ()=>{
 
 let artifactDownloads = null;
 try{ if (window.claude && typeof window.claude.use==='function'){ window.claude.use('downloads').then(d=>{artifactDownloads=d;}).catch(()=>{}); } }catch(e){}
+PCKeys.mount($('keyPanel'));
+PCKeys.onChange(()=>{
+  items.forEach(it=>Object.assign(it, classify(it.name)));
+  if (items.some(i=>i.rank<999)) sortBand(); else render();
+});
 render();
 </script>
 </body>
