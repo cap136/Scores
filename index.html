@@ -19,6 +19,10 @@
   #drop.over{border-color:var(--accent);background:var(--accent-soft)}
   #drop strong{display:block;font-size:1.1rem;margin-bottom:4px}
   #drop span{color:var(--muted);font-size:.92rem}
+  .sources{display:flex;justify-content:center;margin-top:10px}
+  #dbx{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-color:#0061fe;color:#0061fe;font-weight:600}
+  #dbx:hover{background:#eef4ff}
+  #dbx[hidden]{display:none}
   .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 10px}
   .toolbar .count{margin-right:auto;color:var(--muted);font-size:.92rem}
   button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:8px;cursor:pointer}
@@ -58,6 +62,11 @@
     <strong>Drop PDFs here or tap to choose</strong>
     <span>You can add more at any time</span>
     <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+  </div>
+  <div class="sources">
+    <button id="dbx" type="button" hidden>
+      Choose from Dropbox
+    </button>
   </div>
 
   <div class="toolbar">
@@ -312,6 +321,34 @@ function addOutline(doc, marks){
   ctx.assign(outlineRef, outline);
   doc.catalog.set(PDFName.of('Outlines'), outlineRef);
 }
+
+/* ---------- Dropbox Chooser ---------- */
+const DROPBOX_APP_KEY = '5jxkjuui66sig4h'; // paste the App key from dropbox.com/developers here
+if (DROPBOX_APP_KEY){
+  const sc = document.createElement('script');
+  sc.src = 'https://www.dropbox.com/static/api/2/dropins.js';
+  sc.id = 'dropboxjs'; sc.dataset.appKey = DROPBOX_APP_KEY;
+  sc.onload = ()=>{ if (window.Dropbox && Dropbox.isBrowserSupported()) $('dbx').hidden = false; };
+  document.head.appendChild(sc);
+}
+$('dbx').onclick = ()=>{
+  Dropbox.choose({
+    linkType: 'direct', multiselect: true, extensions: ['.pdf'], folderselect: false,
+    success: async picked => {
+      const files = [];
+      for (let k=0;k<picked.length;k++){
+        const p = picked[k];
+        setStatus(`Getting ${k+1} of ${picked.length} from Dropbox: ${p.name}`);
+        try{
+          const r = await fetch(p.link);
+          if (!r.ok) throw new Error(r.status);
+          files.push(new File([await r.blob()], p.name, {type:'application/pdf'}));
+        }catch(e){ console.error(e); setStatus(`Couldn't get "${p.name}" from Dropbox.`, true); }
+      }
+      if (files.length) addFiles(files);
+    }
+  });
+};
 
 let artifactDownloads = null;
 try{ if (window.claude && typeof window.claude.use==='function'){ window.claude.use('downloads').then(d=>{artifactDownloads=d;}).catch(()=>{}); } }catch(e){}
