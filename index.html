@@ -50,13 +50,28 @@
   .go{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   #status{font-size:.92rem;color:var(--muted)}
   #status.err{color:var(--warn)}
+  .help{margin-top:48px;border-top:1px solid var(--line);padding-top:28px}
+  .help h2{font-size:1.35rem;margin:0 0 6px}
+  .help h3{font-size:1.05rem;margin:0 0 4px}
+  .steps{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;counter-reset:s}
+  .steps li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+  .steps li:before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:.9rem;margin-bottom:6px}
+  .steps p{margin:0;font-size:.92rem}
+  .order{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;padding:0;list-style:none}
+  .order li{font-size:.85rem;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:3px 10px}
+  .help section{margin:30px 0}
+  details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 14px;margin-bottom:8px}
+  summary{cursor:pointer;font-weight:600;padding:12px 0}
+  details p,details ul{margin:0 0 12px;font-size:.95rem}
+  details ul{padding-left:20px}
+  .toplink{font-size:.92rem}
   footer{margin-top:40px;color:var(--muted);font-size:.82rem;text-align:center}
 </style>
 </head>
 <body>
 <main>
   <h1>Part Combiner</h1>
-  <p class="sub">Drop in your PDFs (parts, pages, chapters), put them in order, and download one combined PDF. Everything happens in your browser. Nothing is uploaded.</p>
+  <p class="sub">Drop in your PDFs (parts, pages, chapters), put them in order, and download one combined PDF. Everything happens in your browser. Nothing is uploaded. <a class="toplink" href="#help">How it works &amp; questions ↓</a></p>
 
   <div id="drop" tabindex="0" role="button" aria-label="Add PDF files">
     <strong>Drop PDFs here or tap to choose</strong>
@@ -90,6 +105,47 @@
   <div class="go">
     <button class="primary" id="merge" disabled>Combine &amp; download</button>
     <span id="status"></span>
+  </div>
+
+  <div class="help" id="help">
+    <section>
+      <h2>How it works</h2>
+      <p class="hint">Four steps. One song usually takes under a minute.</p>
+      <ol class="steps">
+        <li><h3>Add your parts</h3><p>Drop PDFs on the box, tap it to pick files, or tap <b>Choose from Dropbox</b> and tick every part you need.</p></li>
+        <li><h3>Check the order</h3><p>Parts are put in band score order for you. Drag a part, or use ▲ ▼, to move it. <b>✕</b> takes it out.</p></li>
+        <li><h3>Pick your options</h3><p>Turn on double-sided printing if you need it, keep bookmarks on, and change the file name if you want.</p></li>
+        <li><h3>Combine &amp; download</h3><p>Tap <b>Combine &amp; download</b>. You get one PDF with every part in order.</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Band score order</h2>
+      <p>The site reads each file name and looks for the instrument and its number, like <i>Alto 1</i> or <i>Trumpet 3</i>. When the score is first, it's numbered 00, and the parts start at 01.</p>
+      <ul class="order">
+        <li>00 Score</li><li>Alto 1</li><li>Alto 2</li><li>Tenor 1</li><li>Tenor 2</li><li>Bari</li><li>Trumpet 1–4</li><li>Trombone 1–4</li><li>Guitar</li><li>Piano</li><li>Bass</li><li>Drums</li>
+      </ul>
+      <p class="hint">Bass trombone goes last in the trombones. Other parts are placed where they usually go: flute, clarinet and oboe before the saxes, horn after bari, tuba and vocals before guitar, vibes after piano, and percussion after drums.</p>
+    </section>
+
+    <section>
+      <h2>Questions</h2>
+      <details><summary>Does it cost anything? Do I need to sign up?</summary><p>No and no. Open the page and start.</p></details>
+      <details><summary>Are my files uploaded anywhere?</summary><p>No. The PDFs are put together right in your browser, on your own device. Nothing is sent to this site or saved anywhere. Your original files aren't changed.</p></details>
+      <details><summary>How does the Choose from Dropbox button work?</summary>
+        <p>It opens Dropbox's own file picker. The first time, Dropbox asks you to sign in and may ask you to allow the app. Then open your folder, tick every part you want, and tap <b>Choose</b>. The site downloads only those files and adds them to the list.</p>
+        <p>The site can't see the rest of your Dropbox, and you don't need the Dropbox app installed.</p></details>
+      <details><summary>Do I still need to zip my Dropbox folder?</summary><p>No. That's what the Dropbox button is for. You can also add files from Dropbox without the button. On an iPhone or iPad, tap the box, choose <b>Browse</b>, then <b>Dropbox</b>, then <b>Select</b> to pick several at once. On a computer with the Dropbox app, open your Dropbox folder in the file picker and select them all (Ctrl+A or Cmd+A).</p></details>
+      <details><summary>Why can't I drag files straight from the Dropbox website?</summary><p>Browsers don't pass real files along when you drag from a website, so nothing would arrive. Use the Dropbox button instead, or drag from the Dropbox folder on your computer.</p></details>
+      <details><summary>I don't see the Dropbox button.</summary><p>Refresh the page. If it's still missing, your browser may be blocking Dropbox's picker, for example with a strict content blocker or a school filter. You can still add the files with the box above it.</p></details>
+      <details><summary>A part landed in the wrong spot or at the bottom.</summary><p>The site goes by file names, so a name without an instrument it knows (like <i>Part 7.pdf</i>) goes to the bottom. Drag it where it belongs, or rename the file and add it again. <b>Band score order</b> re-sorts everything. <b>A → Z</b> sorts by file name instead.</p></details>
+      <details><summary>What does "Start every file on a new sheet" do?</summary><p>It's for double-sided printing. If a part ends on an odd page, a blank page is added after it. That way, the next part starts on a new sheet of paper instead of on the back of the last one.</p></details>
+      <details><summary>What are bookmarks?</summary><p>They're a list of every part in the PDF's sidebar or table of contents. Tap one to jump straight to that part.</p></details>
+      <details><summary>What will the combined file be called?</summary><p>If you leave the name blank, the site uses the beginning that all your file names share, plus "All Parts" (like <i>Quasi Modal - All Parts.pdf</i>). If the names don't share a beginning, the file is called <i>Combined.pdf</i>. You can type any name you want.</p></details>
+      <details><summary>A file says it couldn't be read.</summary><p>The PDF may be damaged or password-protected. Open it on its own to check, then save a fresh copy and try again.</p></details>
+      <details><summary>Does it work on my phone? Where does the file go?</summary><p>Yes. On an iPhone, the combined PDF opens or saves to your Downloads folder in the Files app. On a computer, it goes to your Downloads folder. Very big scores can take a little longer on a phone.</p></details>
+      <details><summary>Can I add more files after I start?</summary><p>Yes. Add files at any time, from your device or from Dropbox. <b>Clear all</b> starts over.</p></details>
+    </section>
   </div>
 
   <footer>Built with pdf-lib. Works on phones, tablets and computers.</footer>
