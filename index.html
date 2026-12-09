@@ -65,11 +65,15 @@
   details p,details ul{margin:0 0 12px;font-size:.95rem}
   details ul{padding-left:20px}
   .toplink{font-size:.92rem}
+  .tabs{display:flex;gap:6px;margin:0 0 18px}
+  .tabs a{padding:7px 14px;border:1px solid var(--line);border-radius:20px;text-decoration:none;color:var(--ink);background:var(--card);font-size:.92rem}
+  .tabs a.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
   footer{margin-top:40px;color:var(--muted);font-size:.82rem;text-align:center}
 </style>
 </head>
 <body>
 <main>
+  <nav class="tabs"><a class="on" href="./">Combine parts</a><a href="split.html">Split a score</a></nav>
   <h1>Part Combiner</h1>
   <p class="sub">Drop in your PDFs (parts, pages, chapters), put them in order, and download one combined PDF. Everything happens in your browser. Nothing is uploaded. <a class="toplink" href="#help">How it works &amp; questions ↓</a></p>
 
@@ -144,6 +148,7 @@
       <details><summary>What will the combined file be called?</summary><p>If you leave the name blank, the site uses the beginning that all your file names share, plus "All Parts" (like <i>Quasi Modal - All Parts.pdf</i>). If the names don't share a beginning, the file is called <i>Combined.pdf</i>. You can type any name you want.</p></details>
       <details><summary>A file says it couldn't be read.</summary><p>The PDF may be damaged or password-protected. Open it on its own to check, then save a fresh copy and try again.</p></details>
       <details><summary>Does it work on my phone? Where does the file go?</summary><p>Yes. On an iPhone, the combined PDF opens or saves to your Downloads folder in the Files app. On a computer, it goes to your Downloads folder. Very big scores can take a little longer on a phone.</p></details>
+      <details><summary>Can I split a full score back into parts?</summary><p>Yes. Use the <a href="split.html">Split a score</a> tab. Drop in one PDF, type a key for which pages go with each part, and download every part as its own named PDF.</p></details>
       <details><summary>Can I add more files after I start?</summary><p>Yes. Add files at any time, from your device or from Dropbox. <b>Clear all</b> starts over.</p></details>
     </section>
   </div>
