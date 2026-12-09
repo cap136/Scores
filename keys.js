@@ -42,7 +42,7 @@ Perc, Percussion, Aux Perc = Percussion`;
   }
   const cur = () => keys.find(k => k.id === active) || keys[0];
 
-  function norm(s) { return ' ' + s.toLowerCase().replace(/\.pdf$/i, '').replace(/[♭]/g, 'b').replace(/[^a-z0-9]+/g, ' ').replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').trim() + ' '; }
+  function norm(s) { return ' ' + s.toLowerCase().replace(/\.pdf$/i, '').replace(/[♭]/g, 'b').replace(/[^a-z0-9]+/g, ' ').replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').trim().replace(/\b(in )?[a-g](b|flat|sharp)?(?= )/g, m => /^in |b$|flat|sharp/.test(m) ? '' : m).replace(/ +/g, ' ') + ' '; }
 
   function parse(text) {
     const rows = [];
