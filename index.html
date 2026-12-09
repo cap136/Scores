@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Part Combiner – Merge PDFs in Order</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="keys.js"></script>
 <style>
   :root{
@@ -39,6 +40,7 @@
   .grip{color:#b9b2a6;font-size:1.1rem}
   .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pages{color:var(--muted);font-size:.85rem;white-space:nowrap}
+  .blank{font-size:.75rem;background:#f6e3da;color:var(--warn);border-radius:20px;padding:2px 8px;white-space:nowrap}
   .tag{font-size:.75rem;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:2px 8px;white-space:nowrap}
   .icon{border:none;background:none;padding:4px 6px;color:var(--muted);font-size:1rem}
   .icon:hover{color:var(--ink)}
@@ -48,6 +50,11 @@
   .options label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:.95rem}
   .options input[type=text]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;width:100%;max-width:360px;margin-top:4px}
   .hint{color:var(--muted);font-size:.85rem}
+  .names{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 16px}
+  .names label{font-size:.95rem;font-weight:600}
+  .names input{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;margin-top:4px}
+  .names .saveas{grid-column:1/-1;margin:0}
+  @media(max-width:520px){.names{grid-template-columns:1fr}}
   .go{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   #status{font-size:.92rem;color:var(--muted)}
   #status.err{color:var(--warn)}
@@ -84,6 +91,16 @@
   <h1>Part Combiner</h1>
   <p class="sub">Drop in your PDFs (parts, pages, chapters), put them in order, and download one combined PDF. Everything happens in your browser. Nothing is uploaded. <a class="toplink" href="#help">How it works &amp; questions ↓</a></p>
 
+  <div class="names">
+    <label>Title <span class="hint" style="font-weight:400">(the full title)</span>
+      <input type="text" id="title" placeholder="Quasi Modal" autocomplete="off">
+    </label>
+    <label>Arranger
+      <input type="text" id="arranger" placeholder="Chas Baker" autocomplete="off">
+    </label>
+    <p class="hint saveas">Saves as <b id="saveas">_Title - Arranger.pdf</b>. The title is also skipped when reading part names, so a mistyped or shortened title in a file name won't throw off the order.</p>
+  </div>
+
   <div id="drop" tabindex="0" role="button" aria-label="Add PDF files">
     <strong>Drop PDFs here or tap to choose</strong>
     <span>You can add more at any time</span>
@@ -107,12 +124,11 @@
   <div class="empty" id="empty">Your files will show up here. Drag them to change the order.</div>
 
   <div class="options">
+    <label><input type="checkbox" id="scoreLast" checked> <span>Put the full score last, after drums<br><span class="hint">It stays numbered 00. Turn this off to put it first.</span></span></label>
+    <label><input type="checkbox" id="dropBlank" checked> <span>Take out blank pages<br><span class="hint">Pages with nothing printed on them are skipped. Files with blank pages show a red tag in the list.</span></span></label>
     <label><input type="checkbox" id="duplex"> <span>Start every file on a new sheet for double-sided printing<br><span class="hint">Adds a blank page after any file that ends on an odd page.</span></span></label>
     <label><input type="checkbox" id="useKeyNames" checked> <span>Use the name key's part names in bookmarks<br><span class="hint">So "AS1_Quasi.pdf" shows up as "01 Alto 1".</span></span></label>
     <label><input type="checkbox" id="bookmarks" checked> <span>Add a bookmark for each file<br><span class="hint">So you can jump to a part from the PDF sidebar.</span></span></label>
-    <label style="display:block">File name for the combined PDF
-      <input type="text" id="outname" placeholder="Combined.pdf">
-    </label>
   </div>
 
   <div class="go">
@@ -125,18 +141,18 @@
       <h2>How it works</h2>
       <p class="hint">Four steps. One song usually takes under a minute.</p>
       <ol class="steps">
-        <li><h3>Add your parts</h3><p>Drop PDFs on the box, tap it to pick files, or tap <b>Choose from Dropbox</b> and tick every part you need.</p></li>
+        <li><h3>Add your parts</h3><p>Type the full title and the arranger. Then drop PDFs on the box, tap it to pick files, or tap <b>Choose from Dropbox</b> and tick every part you need.</p></li>
         <li><h3>Check the order</h3><p>Parts are put in order and named using your 🔑 name key. Drag a part, or use ▲ ▼, to move it. <b>✕</b> takes it out.</p></li>
-        <li><h3>Pick your options</h3><p>Turn on double-sided printing if you need it, keep bookmarks on, and change the file name if you want.</p></li>
+        <li><h3>Pick your options</h3><p>Choose where the score goes, keep blank pages out, and turn on double-sided printing if you need it.</p></li>
         <li><h3>Combine &amp; download</h3><p>Tap <b>Combine &amp; download</b>. You get one PDF with every part in order.</p></li>
       </ol>
     </section>
 
     <section>
       <h2>Band score order and the name key</h2>
-      <p>The site reads each file name and looks it up in your <b>🔑 Name key</b>, which lists the codes publishers use (like <i>AS1</i>, <i>Alt Sax 1</i> or <i>Tpt 3</i>) and the part name each one means. Files are put in the key's order and tagged with the part name. When the score is first, it's numbered 00, and the parts start at 01.</p>
+      <p>The site reads each file name and looks it up in your <b>🔑 Name key</b>, which lists the codes publishers use (like <i>AS1</i>, <i>Alt Sax 1</i> or <i>Tpt 3</i>) and the part name each one means. Files are put in the key's order and tagged with the part name. The score is always numbered 00, and the parts start at 01. By default the score goes at the very end, behind drums.</p>
       <ul class="order">
-        <li>00 Score</li><li>Alto 1</li><li>Alto 2</li><li>Tenor 1</li><li>Tenor 2</li><li>Bari</li><li>Trumpet 1–4</li><li>Trombone 1–4</li><li>Guitar</li><li>Piano</li><li>Bass</li><li>Drums</li>
+        <li>Alto 1</li><li>Alto 2</li><li>Tenor 1</li><li>Tenor 2</li><li>Bari</li><li>Trumpet 1–4</li><li>Trombone 1–4</li><li>Guitar</li><li>Piano</li><li>Bass</li><li>Drums</li><li>00 Score</li>
       </ul>
       <p class="hint">This is the standard key. Bass trombone goes last in the trombones. Other parts are placed where they usually go: flute, clarinet and oboe before the saxes, horn after bari, tuba and vocals before guitar, vibes after piano, and percussion after drums.</p>
     </section>
@@ -154,9 +170,11 @@
       <details><summary>A part landed in the wrong spot or at the bottom.</summary><p>Its file name has a code that isn't in your name key yet, so it goes to the bottom with no tag. Open <b>🔑 Name key</b> and add the code to the right line, like adding <code>Alt1</code> to <code>AS1, Alto 1 = Alto 1</code>. The list re-sorts by itself. You can also just drag it. <b>Key order</b> re-sorts everything, and <b>A → Z</b> sorts by file name instead.</p></details>
       <details><summary>Different publishers use different codes. Can I keep a key for each?</summary><p>Yes. In <b>🔑 Name key</b>, tap <b>Copy this key</b> (or <b>＋ New key</b>), name it after the publisher or band, and change the codes. Pick a key from the menu before adding files, or switch keys afterward and the list re-sorts. Keys are saved in this browser, and the Split tab uses the same keys.</p></details>
       <details><summary>How do I write a key?</summary><p>Write one line per part, in the order you want. Put the codes first, separated by commas, then <b>=</b>, then the name: <code>Tpt1, Trp1, Trumpet 1 = Trumpet 1</code>. Capital letters, spaces, dashes and underscores don't matter, so <i>TPT_1</i>, <i>tpt-1</i> and <i>Tpt 1</i> all match <code>Tpt1</code>. Lines that start with # are notes and are skipped.</p></details>
-      <details><summary>What does "Start every file on a new sheet" do?</summary><p>It's for double-sided printing. If a part ends on an odd page, a blank page is added after it. That way, the next part starts on a new sheet of paper instead of on the back of the last one.</p></details>
+      <details><summary>What does "Start every file on a new sheet" do?</summary><p>It's for double-sided printing. If a part ends on an odd page (after blank pages are taken out), a blank page is added after it. That way, the next part starts on a new sheet of paper instead of on the back of the last one.</p></details>
       <details><summary>What are bookmarks?</summary><p>They're a list of every part in the PDF's sidebar or table of contents. Tap one to jump straight to that part.</p></details>
-      <details><summary>What will the combined file be called?</summary><p>If you leave the name blank, the site uses the beginning that all your file names share, plus "All Parts" (like <i>Quasi Modal - All Parts.pdf</i>). If the names don't share a beginning, the file is called <i>Combined.pdf</i>. You can type any name you want.</p></details>
+      <details><summary>What will the combined file be called?</summary><p>It's named from the Title and Arranger boxes, with an underscore in front so it sorts to the top of the folder: <i>_Quasi Modal - Chas Baker.pdf</i>. If the arranger is blank, it's just <i>_Quasi Modal.pdf</i>. When you add files, the site guesses the title from the file names. Check it, since part files often have the title cut short or misspelled.</p></details>
+      <details><summary>Why does the title matter for the order?</summary><p>Part files often start with the title, and sometimes it's shortened or wrong on some of them. Words in a title can also look like a part (a song called <i>Blues for Bari</i> would make every file look like the bari part). The site skips the title at the start of each file name before it reads the part, so those mix-ups don't move parts around.</p></details>
+      <details><summary>How does it find blank pages?</summary><p>It looks at each page and checks whether anything is printed on it. A page with almost nothing on it, like only a page number, counts as blank. Pages with music, a title or "Tacet" are kept. If a file is all blank pages, nothing is taken out of it. Turn off <b>Take out blank pages</b> to keep every page.</p></details>
       <details><summary>A file says it couldn't be read.</summary><p>The PDF may be damaged or password-protected. Open it on its own to check, then save a fresh copy and try again.</p></details>
       <details><summary>Does it work on my phone? Where does the file go?</summary><p>Yes. On an iPhone, the combined PDF opens or saves to your Downloads folder in the Files app. On a computer, it goes to your Downloads folder. Very big scores can take a little longer on a phone.</p></details>
       <details><summary>Can I split a full score back into parts?</summary><p>Yes. Use the <a href="split.html">Split a score</a> tab. Drop in one PDF, type a key for which pages go with each part, and download every part as its own named PDF.</p></details>
@@ -198,17 +216,79 @@ const ORDER = [
   {tag:'Drums',    re:/\b(drums?|drum\s*set|kit)\b/i, rank:64},
   {tag:'Perc',     re:/\b(perc(ussion)?|aux)\b/i, rank:65},
 ];
+/* Words of a name: lowercase, letters and numbers split apart ("AS1" → "as 1"). */
+function words(s){
+  return s.toLowerCase().replace(/\.pdf$/i,'').replace(/[♭]/g,'b').replace(/[^a-z0-9]+/g,' ')
+    .replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d)([a-z])/g,'$1 $2').trim().split(' ').filter(Boolean);
+}
+/* Drop a leading track number and the title (or the start of it) from a file name,
+   so a short or misspelled title, or a title like "Blues for Bari", can't change the part match. */
+function stripTitle(name){
+  let w = words(name);
+  while (w.length > 1 && /^\d+$/.test(w[0])) w.shift();
+  const t = words($('title').value || '');
+  let k = 0;
+  while (k < t.length && k < w.length - 1 && w[k] === t[k]) k++;
+  return w.slice(k).join(' ') || words(name).join(' ');
+}
 function classify(name){
-  const m = PCKeys.match(name);
+  const m = PCKeys.match(stripTitle(name)) || PCKeys.match(name);
   return m ? {tag:m.name, rank:m.order, sub:0} : {tag:'', rank:999, sub:0};
 }
+const isScore = it => /score|conductor/i.test(it.tag || '');
+const sortRank = it => (isScore(it) && $('scoreLast').checked) ? 1e6 : it.rank;
 function sortBand(){
-  items.sort((a,b)=> a.rank-b.rank || a.sub-b.sub || a.name.localeCompare(b.name, undefined, {numeric:true}));
+  items.sort((a,b)=> sortRank(a)-sortRank(b) || a.sub-b.sub || a.name.localeCompare(b.name, undefined, {numeric:true}));
   render();
 }
 function sortAZ(){
   items.sort((a,b)=> a.name.localeCompare(b.name, undefined, {numeric:true, sensitivity:'base'}));
   render();
+}
+
+/* ---------- Blank page finder ---------- */
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const INK_LIMIT = 0.004; // under 0.4% of the page printed on = blank (a page number alone is far less)
+async function findBlankPages(bytes){
+  const blanks = [];
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(bytes).slice()}).promise;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  for (let n = 1; n <= pdf.numPages; n++){
+    const page = await pdf.getPage(n);
+    const base = page.getViewport({scale:1});
+    const vp = page.getViewport({scale: 220 / base.width});
+    canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({canvasContext: ctx, viewport: vp}).promise;
+    const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let ink = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i+1] + d[i+2] < 600) ink++;
+    if (ink / (canvas.width * canvas.height) < INK_LIMIT) blanks.push(n - 1);
+    page.cleanup();
+  }
+  pdf.destroy();
+  return blanks.length === pdf.numPages ? [] : blanks; // never empty out a whole file
+}
+async function scanBlanks(list){
+  for (const it of list){
+    try{ it.blanks = await findBlankPages(it.bytes); }catch(e){ console.warn('Blank check failed', it.name, e); it.blanks = []; }
+    render();
+  }
+}
+
+/* ---------- Title guess ---------- */
+let titleTyped = false;
+function guessTitle(){
+  // Each file's name minus its last " - part" / "_part" piece and any leading number.
+  const cands = items.map(i => i.name.replace(/\.pdf$/i,'').replace(/^\s*\d+[\s._-]+/,'')
+    .replace(/(\s+-\s+|_|\s*–\s*)(?!.*(\s-\s|_|–)).*$/,'').trim()).filter(c => c.length >= 2);
+  let best = '', score = -1;
+  for (const c of cands){
+    const n = cands.filter(o => c.toLowerCase().startsWith(o.toLowerCase())).length;
+    if (n > score || (n === score && c.length > best.length)){ best = c; score = n; }
+  }
+  return best;
 }
 
 /* ---------- Adding files ---------- */
@@ -221,29 +301,35 @@ async function addFiles(fileList){
       const bytes = await f.arrayBuffer();
       const doc = await PDFDocument.load(bytes, {ignoreEncryption:true});
       const c = classify(f.name);
-      items.push({id:++uid, name:f.name, bytes, pages:doc.getPageCount(), ...c});
+      items.push({id:++uid, name:f.name, bytes, pages:doc.getPageCount(), blanks:null, ...c});
     }catch(e){
       setStatus(`Couldn't read "${f.name}". It may be damaged or password-protected.`, true);
     }
   }
+  if (!titleTyped && !$('title').value.trim()){
+    const g = guessTitle();
+    if (g){ $('title').value = g; items.forEach(it=>Object.assign(it, classify(it.name))); updateSaveAs(); }
+  }
   const allKnown = items.length && items.every(i => i.rank < 999);
   if (items.some(i => i.rank < 999)) sortBand(); else render();
   if (!$('status').classList.contains('err')) setStatus(allKnown ? 'Put in key order. Drag to adjust.' : (items.some(i=>i.rank<999) ? 'Some files didn\'t match your name key. They\'re at the bottom without a tag.' : ''));
+  scanBlanks(items.filter(i => i.blanks === null));
 }
 
 /* ---------- Rendering & drag reorder ---------- */
 function render(){
   list.innerHTML = '';
-  const off = (items[0] && /score/i.test(items[0].tag)) ? 0 : 1;
-  items.forEach((it, i)=>{
-    it.label = String(i+off).padStart(2,'0');
+  let n = 0;
+  items.forEach(it=>{
+    it.label = isScore(it) ? '00' : String(++n).padStart(2,'0');
     const li = document.createElement('li');
     li.draggable = true; li.dataset.id = it.id;
     li.innerHTML = `
       <span class="num">${it.label}</span><span class="grip">⋮⋮</span>
       <span class="name" title="${esc(it.name)}">${esc(it.name.replace(/\.pdf$/i,''))}</span>
       ${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}
-      <span class="pages">${it.pages} pg</span>
+      ${it.blanks && it.blanks.length ? `<span class="blank" title="Blank page${it.blanks.length>1?'s':''}: ${it.blanks.map(b=>b+1).join(', ')}">${it.blanks.length} blank</span>` : ''}
+      <span class="pages">${it.blanks===null ? '…' : ''}${it.pages} pg</span>
       <button class="icon" data-act="up" title="Move up" aria-label="Move up">▲</button>
       <button class="icon" data-act="down" title="Move down" aria-label="Move down">▼</button>
       <button class="icon del" data-act="del" title="Remove" aria-label="Remove">✕</button>`;
@@ -307,33 +393,46 @@ document.addEventListener('drop', e=>{ if(dragId===null && e.dataTransfer.files.
 
 $('sortBand').onclick = sortBand;
 $('sortAZ').onclick = sortAZ;
-$('clear').onclick = ()=>{ items=[]; render(); setStatus(''); };
+$('clear').onclick = ()=>{ items=[]; titleTyped=false; $('title').value=''; $('arranger').value=''; updateSaveAs(); render(); setStatus(''); };
 
 /* ---------- Merge ---------- */
 function setStatus(msg, err){ const s=$('status'); s.textContent=msg; s.classList.toggle('err', !!err); }
 
-function defaultName(){
-  if (!items.length) return 'Combined.pdf';
-  // common prefix of names, e.g. "Quasi Modal"
-  const names = items.map(i=>i.name.replace(/\.pdf$/i,''));
-  let p = names[0];
-  for (const n of names) while (p && !n.toLowerCase().startsWith(p.toLowerCase())) p = p.slice(0,-1);
-  p = p.replace(/[\s\-–_]+$/,'').trim();
-  return (p.length>=3 ? p + ' - All Parts' : 'Combined') + '.pdf';
+function outName(){
+  const clean = s => s.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
+  const t = clean($('title').value), a = clean($('arranger').value);
+  if (!t && !a) return 'Combined.pdf';
+  return '_' + [t, a].filter(Boolean).join(' - ') + '.pdf';
 }
+function updateSaveAs(){ $('saveas').textContent = outName(); }
+$('title').addEventListener('input', ()=>{
+  titleTyped = true; updateSaveAs();
+  items.forEach(it=>Object.assign(it, classify(it.name)));
+  if (items.some(i=>i.rank<999)) sortBand(); else render();
+});
+$('arranger').addEventListener('input', updateSaveAs);
+$('scoreLast').addEventListener('change', ()=>{ if (items.some(i=>i.rank<999)) sortBand(); });
 
 $('merge').onclick = async ()=>{
   const btn = $('merge'); btn.disabled = true;
   try{
     const out = await PDFDocument.create();
     const duplex = $('duplex').checked;
+    const dropBlank = $('dropBlank').checked;
+    if (dropBlank && items.some(i=>i.blanks===null)){
+      setStatus('Checking for blank pages…');
+      await scanBlanks(items.filter(i=>i.blanks===null));
+    }
     const marks = [];
+    let removed = 0;
     for (let k=0;k<items.length;k++){
       const it = items[k];
       setStatus(`Adding ${k+1} of ${items.length}: ${it.name}`);
       const src = await PDFDocument.load(it.bytes, {ignoreEncryption:true});
       const startIndex = out.getPageCount();
-      const pages = await out.copyPages(src, src.getPageIndices());
+      const skip = dropBlank ? new Set(it.blanks || []) : new Set();
+      removed += skip.size;
+      const pages = await out.copyPages(src, src.getPageIndices().filter(n => !skip.has(n)));
       pages.forEach(p=>out.addPage(p));
       marks.push({title: it.label + '  ' + ($('useKeyNames').checked && it.tag ? it.tag : it.name.replace(/\.pdf$/i,'')), index: startIndex});
       if (duplex && pages.length % 2 === 1 && k < items.length-1){
@@ -342,10 +441,10 @@ $('merge').onclick = async ()=>{
       }
     }
     if ($('bookmarks').checked) addOutline(out, marks);
-    out.setTitle(($('outname').value.trim() || defaultName()).replace(/\.pdf$/i,''));
+    const name = outName();
+    out.setTitle($('title').value.trim() || name.replace(/\.pdf$/i,''));
+    if ($('arranger').value.trim()) out.setAuthor($('arranger').value.trim());
     const bytes = await out.save();
-    let name = $('outname').value.trim() || defaultName();
-    if (!/\.pdf$/i.test(name)) name += '.pdf';
     if (artifactDownloads){
       await artifactDownloads.save({filename:name, data:bytes});
     } else {
@@ -354,7 +453,7 @@ $('merge').onclick = async ()=>{
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(url), 60000);
     }
-    setStatus(`Done: ${name} (${out.getPageCount()} pages)`);
+    setStatus(`Done: ${name} (${out.getPageCount()} pages${removed ? `, ${removed} blank page${removed>1?'s':''} taken out` : ''})`);
   }catch(e){
     console.error(e); setStatus('Something went wrong while combining: ' + e.message, true);
   }finally{ btn.disabled = !items.length; }
@@ -421,6 +520,7 @@ PCKeys.onChange(()=>{
   items.forEach(it=>Object.assign(it, classify(it.name)));
   if (items.some(i=>i.rank<999)) sortBand(); else render();
 });
+updateSaveAs();
 render();
 </script>
 </body>
